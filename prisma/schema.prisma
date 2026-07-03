@@ -1,0 +1,50 @@
+// HealthBerry intake — data model.
+// Hosted on Postgres (Neon). DATABASE_URL is the pooled connection used at
+// runtime; DIRECT_URL is the non-pooled connection Prisma uses for
+// `db push`/migrations. For local dev you can point both at the same Neon URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// One patient intake submission. Answers are stored as a JSON blob keyed by
+// the form schema's field ids, alongside the schema version that produced
+// them — so editing the form later never corrupts older records.
+model Submission {
+  id            String   @id @default(cuid())
+  patientName   String
+  patientPhone  String?
+  formVersion   String
+  answers       String   // JSON: { [fieldId]: value }
+  schemaSnapshot String? // JSON copy of the form schema at submit time, so this
+                         // record still renders correctly after the form is edited
+  photo         String?  // data URL (base64) of the patient photo
+  signature     String?  // data URL (base64) of the consent signature
+  selectedPlan  String?  // package the patient chose (editable by clinician)
+
+  // Clinician-only fields, filled after the consult.
+  measurements  String?  // JSON: body measurements (height, weight, BMR, ...)
+  clinicianNote String?
+  reviewed      Boolean  @default(false)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Editable form definition. The nutritionist edits questions via the form
+// editor; saving creates a new active template. The patient form and clinician
+// view render from whichever template is active.
+model FormTemplate {
+  id        String   @id @default(cuid())
+  version   String
+  schema    String   // JSON FormSchema
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

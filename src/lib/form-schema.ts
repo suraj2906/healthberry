@@ -1,0 +1,533 @@
+import type { FormSchema, Option } from "./form-types";
+
+// Form B-1001 "Personal Summary Form", digitized from the HealthBerry paper form.
+// Sections marked clinicianOnly are never shown to the patient on the tablet.
+
+const medicalConditions: Option[] = [
+  "Diabetes Mellitus",
+  "High Blood Pressure",
+  "High Cholesterol",
+  "Polycystic Ovarian Syndrome (PCOS)",
+  "Thyroid",
+  "Kidney Problem",
+  "Heart Problem",
+  "Insulin Resistance",
+  "Cancer",
+  "Flatulence (Gas)",
+  "Heartburn (Acidity)",
+  "Nausea (Vomiting)",
+  "Hiatus Hernia",
+  "Constipation",
+  "Irritable Bowel Syndrome",
+  "Acid Reflux",
+  "Depression",
+  "Knee Pain",
+  "Back Pain (Upper/Lower)",
+  "Osteoporosis",
+  "Osteoarthritis",
+  "Rheumatoid Arthritis",
+  "Gout",
+  "Spondylitis",
+  "Sleep Disorder",
+  "Migraine",
+  "Asthma",
+  "Vertigo",
+  "Hair fall (Severe/Mild)",
+  "Water Retention (Swelling)",
+  "Allergies",
+  "Thalassemia Minor",
+].map((c) => ({ value: c, label: c }));
+
+const exerciseRows = [
+  "Treadmill / Walking",
+  "Crosstrainer (Elliptical)",
+  "Cycling",
+  "Weight-training",
+  "Aerobics",
+  "Dancing",
+  "Jogging",
+  "Body toning / Swimming",
+  "Yoga / Power Yoga",
+  "Other (Tennis/Badminton/Squash etc.)",
+].map((label, i) => ({ id: `ex${i + 1}`, label }));
+
+// Half-hour time slots in 12-hour AM/PM format: 12:00 AM, 12:30 AM … 11:30 PM.
+const dietTimeOptions: Option[] = Array.from({ length: 48 }, (_, i) => {
+  const h = Math.floor(i / 2);
+  const minutes = i % 2 === 0 ? "00" : "30";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  const ampm = h < 12 ? "AM" : "PM";
+  const label = `${hour12}:${minutes} ${ampm}`;
+  return { value: label, label };
+});
+
+const mealRows = [
+  "Early morning",
+  "Breakfast",
+  "Mid-morning",
+  "Lunch",
+  "Snack",
+  "Mid-evening",
+  "Dinner",
+  "After dinner",
+].map((label, i) => ({ id: `meal${i + 1}`, label }));
+
+const cheatRows = [
+  "Chocolate",
+  "Cakes and pastries",
+  "Mithai",
+  "Deep-fried",
+  "Aerated / soft drinks or fruit juices",
+  "Junk food (pizza, burger, etc.)",
+  "Eating out at restaurants and cafes",
+].map((label, i) => ({ id: `cheat${i + 1}`, label }));
+
+const healthPackages: Option[] = [
+  { value: "wl5", label: "5 KG Weight-loss", note: "₹31,980" },
+  { value: "wl10", label: "10 KG Weight-loss", note: "₹44,850" },
+  { value: "wl15", label: "15 KG Weight-loss", note: "₹61,100" },
+  { value: "wl20", label: "20 KG Weight-loss", note: "₹83,200" },
+  { value: "hm4", label: "Health Management (4 consults – 1 month)", note: "₹24,570" },
+  { value: "hm8", label: "Health Management (8 consults – 2 months)", note: "₹34,450" },
+  { value: "wg2", label: "Weight-gain (2 months)", note: "₹22,750" },
+  { value: "wg4", label: "Weight-gain (4 months)", note: "₹31,850" },
+  { value: "wm2", label: "Weight Maintenance – 2 months", note: "₹21,450" },
+  { value: "wm6", label: "Weight Maintenance – 6 months", note: "₹42,250" },
+  { value: "wm12", label: "Weight Maintenance – 12 months", note: "₹59,150" },
+  { value: "discuss", label: "Need to discuss / decide with nutritionist", note: "" },
+];
+
+// HealthBerry Terms & Conditions, transcribed from the signed paper form.
+// Rendered as a numbered list; `bold` clauses are emphasised in the original.
+export interface TermsClause {
+  text: string;
+  bold?: boolean;
+}
+
+export const TERMS_HEADING = "HEALTHBERRY";
+export const TERMS_SUBHEADING = "TERMS AND CONDITIONS FOR CLIENTS OF HEALTHBERRY";
+
+export const TERMS_INTRO =
+  `I, ________ (the "Client") wish to undertake HealthBerry's [Weight Loss / Weight Gain] programme. The Client hereby agrees to the terms and conditions of HealthBerry set out herein.`;
+
+export const TERMS_CLAUSES: TermsClause[] = [
+  {
+    text: `HealthBerry provides weight loss / weight gain management and information and is intended only to assist Clients in their personal weight loss / weight gain efforts. The HealthBerry weight loss / weight gain programme is developed by a respected health professional. Not following the programme as designed may pose the risk of developing health complications associated with rapid weight loss / weight gain, and therefore any deviation from the programme designed for the Client is at the Client's risk and HealthBerry, including its proprietor / staff, is not responsible for any adverse complications which may result thereof.`,
+  },
+  {
+    text: `HealthBerry requires written medical permission from a general practitioner for Clients who are below the age of 18 years, are pregnant, or suffer from a terminal illness. In addition, teens and women nursing a child who want to enrol in a weight loss / weight gain programme must follow a specific plan and policies to meet their specific requirements in consultation with their physician.`,
+  },
+  {
+    text: `HealthBerry is not a medical organization and HealthBerry's proprietor / staff cannot provide medical advice or diagnosis. Nothing contained in HealthBerry's diet should be construed as medical advice or diagnosis. The information and reports generated by HealthBerry should not be interpreted as a substitute for physician consultation, evaluation or treatment. The advice given by HealthBerry is not definitive or binding medical advice; this is not intended to diagnose, prescribe nor endorse any brand of products or services. If you are being treated for an illness, taking prescription medication or following a therapeutic diet to treat a disease, it's especially important to show the HealthBerry weight loss / weight gain plan to your physician first. If any modifications are made to the plan by the Client's physician, they should be followed first. It is the sole duty of the Client to consult with the doctor before starting any weight loss / weight gain or diet programme. The Client undertakes to get the diet chart prescribed to the Client by HealthBerry approved by the Client's family physician / doctor as required from time to time.`,
+  },
+  {
+    text: `The Client sincerely believes that HealthBerry, its proprietor / employees / agents / representatives will give the Client the best treatment possible. The Client shall not hold HealthBerry, its proprietor / employees / agents / representatives responsible for any consequences of the treatment or following the prescribed weight loss / weight gain diet. The Client understands that the prescribed chart as prepared by the HealthBerry professionals from time to time is prepared to achieve the targeted weight loss / weight gain. However, the Client shall not hold HealthBerry, its proprietor / employees / agents / representatives responsible for any consequences that may arise due to following the prescribed diet chart as modified from time to time in the event that the targeted weight loss / weight gain is not achieved by the Client during the stipulated time period.`,
+  },
+  {
+    text: `The Client has understood that the weight loss programme which the Client has enrolled and opted for will expire within given weeks from the date of enrolment or on the target date specified and communicated to the Client, or if the target achieved is arrived at by the Client, whichever event happens at the earliest from the date of enrolment by the Client. Thereafter the Client has two options which include either to enrol for a maintenance programme or for a further weight loss programme, if so advised. The Client further accepts that on enrolling for a further weight loss programme or for a maintenance programme, the Client will have to pay the applicable charges to HealthBerry.`,
+  },
+  {
+    text: `The Client accepts and understands that the programme enrolled for will be effective from the date of enrolment and making available by HealthBerry the diet chart to the Client. If, however, for whatsoever reason the Client desires to place on hold the enrolled programme, the Client will in writing communicate the same to HealthBerry and the maximum period for which the programme can be placed on hold or postponed would be two months from the date of enrolment, and the same would automatically expire at the expiry of the whole period of two months.`,
+  },
+  {
+    text: `The Client may order services, merchandise or other products through the HealthBerry centres from other parties (collectively, the "Third Party Sellers"). All matters concerning the services, merchandise and other products desired from the Third Party Sellers, including, but not limited to, purchase terms, payment terms, warranties, guarantees, maintenance and delivery, are solely between the Client and the Third Party Sellers. HealthBerry, its proprietor / employees / agents / representatives makes no warranties or representations whatsoever with regard to any services, merchandise and other products provided by the Third Party Sellers. The Client shall not consider HealthBerry, its proprietor / employees / agents / representatives (and HealthBerry will not be construed as) a party to such transactions, whether or not HealthBerry, its proprietor / employees / agents / representatives may have received some form of revenue or other remuneration in connection with such transactions. HealthBerry, its proprietor / employees / agents / representatives shall not be liable for any costs or damages arising out of, either directly or indirectly, to the Client or any other person involved or related to the transaction.`,
+  },
+  {
+    bold: true,
+    text: `The Client accepts that if for whatsoever reason the Client fails and neglects to visit and consult HealthBerry for a period of four weeks during the validity of the enrolled programme, HealthBerry will, through the medium of email or SMS or personal call, follow up once a week for a period of four weeks thereafter, and if the Client fails to respond and / or attend HealthBerry for consultation, the programme enrolled into will thereafter expire on such negligence on the part of the Client and the enrolment will automatically come to an end. HealthBerry clarifies and the Client further understands that in spite of follow-ups by HealthBerry, if the Client thereafter fails and neglects to attend for three consecutive consultations without any prior intimation to HealthBerry, the programme enrolled by the Client will automatically come to an end without any further intimation to the Client.`,
+  },
+  {
+    text: `The Client understands the contents of the terms and conditions of HealthBerry set out herein and the Client accepts the terms and conditions voluntarily and understands the consequences thereof.`,
+  },
+  {
+    text: `The Client shall not hold HealthBerry, its proprietor / employees / agents / representatives responsible for any consequences that may arise / occur due to following this prescribed weight loss / weight gain programme. The Client expressly understands and agrees that HealthBerry, its proprietor / employees / agents / representatives shall not be liable for any direct, indirect, incidental, special, consequential, exemplary or punitive damages, or any other damages whatsoever, including but not limited to damages for loss of profits, goodwill, use, data or other intangible losses (even if HealthBerry, its proprietor / employees / agents / representatives have been advised of the possibility of such damages), arising out of or resulting from (a) the use or the inability to use HealthBerry weight loss / weight gain programme; and (b) the use of any content or other material from HealthBerry. In no event shall HealthBerry, its proprietor's / employees' / agents' / representatives' total liability to the Client for all damages, losses and causes of action [whether in contract (including, but not limited to, negligence) or otherwise] exceed the amount paid by the Client.`,
+  },
+  {
+    bold: true,
+    text: `Client accepts that any charges paid by the Client to HealthBerry shall not be refunded to the Client under any circumstances, including discontinuance of treatment by me, for whatsoever reason.`,
+  },
+  {
+    text: `If the Client is dissatisfied with HealthBerry, its proprietor's / employees' / agents' / representatives' services, or with any of the terms and conditions, the Client's sole and exclusive remedy is the discontinuation of use of the HealthBerry weight loss / weight gain programme.`,
+  },
+  {
+    text: `These terms and conditions shall be governed by the laws of India. The courts of Mumbai shall have exclusive jurisdiction for any disputes arising between the Client and HealthBerry, its proprietor / employees / agents / representatives.`,
+  },
+];
+
+export const TERMS_CLOSING =
+  `I, the Client, agree to be legally bound by the terms and conditions set out above.`;
+
+export const formSchema: FormSchema = {
+  id: "B-1001",
+  title: "Personal Summary Form",
+  version: "1.0",
+  sections: [
+    {
+      id: "welcome_photo",
+      title: "Welcome to HealthBerry",
+      description:
+        "Please fill in this form. It takes about 10 minutes and helps Riddhi understand your health so she can plan the right programme for you.",
+      fields: [
+        {
+          id: "photo",
+          type: "photo",
+          label: "Your photo",
+          help: "Tap to take a photo. This is optional.",
+        },
+      ],
+    },
+    {
+      id: "basic",
+      title: "Basic details",
+      fields: [
+        { id: "name", type: "text", label: "Full name", required: true },
+        { id: "birthdate", type: "date", label: "Date of birth" },
+        {
+          id: "age",
+          type: "number",
+          label: "Age",
+          help: "Fills in automatically from your date of birth.",
+        },
+        {
+          id: "sex",
+          type: "radio",
+          label: "Sex",
+          required: true,
+          options: [
+            { value: "male", label: "Male" },
+            { value: "female", label: "Female" },
+          ],
+        },
+        {
+          id: "marital_status",
+          type: "radio",
+          label: "Marital status",
+          options: [
+            { value: "married", label: "Married" },
+            { value: "single", label: "Single" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "contact",
+      title: "Contact details",
+      fields: [
+        { id: "address", type: "longtext", label: "Address" },
+        { id: "country", type: "text", label: "Country" },
+        { id: "email", type: "email", label: "Email" },
+        { id: "mobile", type: "tel", label: "Mobile", required: true },
+        { id: "reference", type: "text", label: "Reference (who referred you?)" },
+      ],
+    },
+    {
+      id: "professional",
+      title: "Professional details",
+      fields: [
+        { id: "occupation", type: "text", label: "Occupation" },
+        { id: "company_name", type: "text", label: "Company name" },
+        { id: "designation", type: "text", label: "Designation" },
+        {
+          id: "occupation_details",
+          type: "longtext",
+          label: "Occupation details",
+          help: "For example: high stress levels, late working hours, frantic travel, etc.",
+        },
+      ],
+    },
+    {
+      id: "goal",
+      title: "What are you looking for?",
+      fields: [
+        {
+          id: "goal",
+          type: "radio",
+          label: "Please choose the option that applies to you",
+          required: true,
+          allowOther: true,
+          options: [
+            { value: "lose", label: "I want to lose weight" },
+            { value: "gain", label: "I want to gain weight" },
+            {
+              value: "balanced",
+              label:
+                "I want to eat well-balanced meals to stay healthy and boost immunity",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "medical_history",
+      title: "Medical history",
+      description: "Mark any of these you may suffer from.",
+      fields: [
+        {
+          id: "conditions",
+          type: "multiselect",
+          label: "Conditions",
+          allowOther: true,
+          options: medicalConditions,
+        },
+      ],
+    },
+    {
+      id: "hospitalisation",
+      title: "Hospitalisations",
+      description: "Have you ever been hospitalised? Please add the details.",
+      fields: [
+        {
+          id: "hospitalisations",
+          type: "repeater",
+          label: "Hospitalisations",
+          addLabel: "Add a hospitalisation",
+          fields: [
+            { id: "date", type: "text", label: "Date(s) of hospitalisation" },
+            { id: "ailment", type: "text", label: "Ailment(s)" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "family_history",
+      title: "Family medical history",
+      description:
+        "Certain problems (diabetes, blood pressure, cancer, heart ailments, thyroid, asthma, cholesterol, rheumatoid arthritis, thalassemia minor) run in families. Please mention any present in yours.",
+      fields: [
+        { id: "family_mother", type: "longtext", label: "Mother's side of family" },
+        { id: "family_father", type: "longtext", label: "Father's side of family" },
+      ],
+    },
+    {
+      id: "doctor_meds",
+      title: "Doctor & medication",
+      fields: [
+        {
+          id: "family_doctor",
+          type: "text",
+          label: "Name of your family doctor / GP / endocrinologist",
+        },
+        {
+          id: "supplements",
+          type: "repeater",
+          label: "Vitamin/mineral supplements & prescribed medication",
+          addLabel: "Add a supplement / medicine",
+          fields: [
+            { id: "name", type: "text", label: "Name of supplement or medicine" },
+            { id: "time", type: "text", label: "Taken at (breakfast / lunch / dinner)" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "womens_health",
+      title: "Women's health",
+      showIf: { fieldId: "sex", equals: "female" },
+      fields: [
+        {
+          id: "children",
+          type: "longtext",
+          label: "Do you have children? If yes, please mention the year(s) of delivery.",
+        },
+        {
+          id: "breastfeeding",
+          type: "text",
+          label: "Are you breastfeeding? If yes, for how many months?",
+        },
+        {
+          id: "menopaused",
+          type: "radio",
+          label: "Have you reached menopause?",
+          options: [
+            { value: "yes", label: "Yes" },
+            { value: "no", label: "No" },
+          ],
+        },
+        {
+          id: "regular_periods",
+          type: "radio",
+          label: "If not, do you get regular periods?",
+          showIf: { fieldId: "menopaused", equals: "no" },
+          options: [
+            { value: "yes", label: "Yes" },
+            { value: "no", label: "No" },
+          ],
+        },
+        { id: "gynaecologist", type: "text", label: "Name of your gynaecologist" },
+      ],
+    },
+    {
+      id: "weight_loss_history",
+      title: "Weight-loss history",
+      description: "Have you ever joined a weight-loss programme before this one?",
+      fields: [
+        {
+          id: "weight_loss_history",
+          type: "repeater",
+          label: "Previous programmes",
+          addLabel: "Add a programme",
+          fields: [
+            { id: "month_year", type: "text", label: "Month / Year" },
+            { id: "provider", type: "text", label: "Doctor / Dietician / Fitness centre" },
+            { id: "kilos_lost", type: "text", label: "How many kilos did you lose?" },
+            {
+              id: "regained",
+              type: "text",
+              label: "Did you regain it? If yes, how many kilos and in how long?",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "physical_activity",
+      title: "Physical activities",
+      description: "Do you perform any physical activities? Fill in the ones you do.",
+      fields: [
+        {
+          id: "activities",
+          type: "grid",
+          label: "Exercise",
+          rows: exerciseRows,
+          columns: [
+            { id: "days", label: "Days / week", type: "number" },
+            { id: "minutes", label: "Minutes / day", type: "number" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "daily_diet",
+      title: "Daily diet",
+      fields: [
+        {
+          id: "diet_type",
+          type: "radio",
+          label: "How would you describe yourself?",
+          options: [
+            { value: "vegan", label: "Vegan (no animal products)" },
+            { value: "vegetarian", label: "Vegetarian (no meat, fish, seafood or eggs)" },
+            { value: "eggetarian", label: "Vegetarian but I eat eggs" },
+            { value: "nonveg", label: "Non-vegetarian" },
+          ],
+        },
+        {
+          id: "average_day",
+          type: "grid",
+          label: "On an average day, what is your diet like?",
+          rows: mealRows,
+          columns: [
+            { id: "time", label: "Time of eating", options: dietTimeOptions },
+            { id: "foods", label: "Foods you eat", type: "text" },
+            { id: "place", label: "Place (home, office, etc.)", type: "text" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "cheats",
+      title: "Cheats",
+      fields: [
+        {
+          id: "cheats",
+          type: "grid",
+          label: "Guilty foods",
+          rows: cheatRows,
+          columns: [{ id: "times", label: "Times per week", type: "number" }],
+        },
+      ],
+    },
+    {
+      id: "lifestyle",
+      title: "Lifestyle",
+      fields: [
+        { id: "oil_brand", type: "text", label: "What brand of oil do you use at home?" },
+        { id: "ghee", type: "text", label: "Do you consume ghee? If yes, how much?" },
+        {
+          id: "tobacco",
+          type: "text",
+          label:
+            "Do you consume tobacco (cigarette, zarda, paan, pure tobacco)? If yes, how much?",
+        },
+        {
+          id: "alcohol",
+          type: "radio",
+          label: "How much alcohol do you consume in a week?",
+          options: [
+            { value: "none", label: "I don't drink" },
+            { value: "drinks", label: "I normally drink" },
+          ],
+        },
+        {
+          id: "alcohol_pegs",
+          type: "number",
+          label: "I normally drink … how many pegs in a week?",
+          showIf: { fieldId: "alcohol", equals: "drinks" },
+        },
+        {
+          id: "alcohol_drink",
+          type: "text",
+          label: "… pegs of what? (e.g. wine, whisky, beer)",
+          showIf: { fieldId: "alcohol", equals: "drinks" },
+        },
+      ],
+    },
+    {
+      id: "health_package",
+      title: "Health package",
+      description: "Choose the plan you're interested in. You can finalise this with Riddhi during your consult.",
+      fields: [
+        {
+          id: "plan",
+          type: "radio",
+          label: "Plan",
+          options: healthPackages,
+        },
+      ],
+    },
+    {
+      id: "consent",
+      title: "Terms & consent",
+      description: "Please read and sign to confirm you agree to the terms.",
+      fields: [
+        {
+          id: "signature",
+          type: "signature",
+          label: "Signature",
+          required: true,
+          help: "Sign with your finger in the box.",
+        },
+      ],
+    },
+    {
+      id: "office_use",
+      title: "For office use only",
+      clinicianOnly: true,
+      fields: [
+        { id: "height_cm", type: "number", label: "Height (cm)" },
+        { id: "weight_kg", type: "number", label: "Weight (kg)" },
+        { id: "bfc", type: "number", label: "BFC %" },
+        { id: "wrist", type: "number", label: "Wrist (inches)" },
+        { id: "chest", type: "number", label: "Chest (inches)" },
+        { id: "waist", type: "number", label: "Waist (inches)" },
+        { id: "hips", type: "number", label: "Hips (inches)" },
+        { id: "la", type: "number", label: "LA (inches)" },
+        { id: "mid_arms", type: "number", label: "Mid-arms (inches)" },
+        { id: "upper_thigh", type: "number", label: "Upper thigh (inches)" },
+        { id: "bmr", type: "number", label: "BMR (kcal)" },
+      ],
+    },
+  ],
+};
+
+/** Sections a patient fills on the tablet (everything except clinician-only). */
+export const patientSections = formSchema.sections.filter((s) => !s.clinicianOnly);
+
+/** Look up a plan's label from its stored value. */
+export function planLabel(value?: string | null): string {
+  if (!value) return "—";
+  const opt = healthPackages.find((p) => p.value === value);
+  return opt ? `${opt.label}${opt.note ? ` (${opt.note})` : ""}` : value;
+}
+
+export { healthPackages };
