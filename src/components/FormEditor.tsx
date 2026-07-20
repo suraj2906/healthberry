@@ -10,6 +10,7 @@ import type { Field, FieldType, FormSchema, Option, Section } from "@/lib/form-t
 const EDITABLE_TYPES: { value: FieldType; label: string }[] = [
   { value: "text", label: "Short text" },
   { value: "longtext", label: "Long text" },
+  { value: "address", label: "Address (autocomplete)" },
   { value: "email", label: "Email" },
   { value: "tel", label: "Phone" },
   { value: "number", label: "Number" },

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Answers, Condition, Field, FormSchema, Section } from "@/lib/form-types";
+import { canMarkNA, NA_VALUE } from "@/lib/form-types";
 import TermsAndConditions from "./TermsAndConditions";
 import FieldInput from "./FieldInput";
 
@@ -163,16 +164,43 @@ export default function IntakeWizard({ schema }: { schema: FormSchema }) {
       )}
 
       <div className="mt-6 space-y-6">
-        {visibleFields.map((f: Field) => (
-          <div key={f.id}>
-            <label className="mb-2 block text-lg font-medium text-stone-700">
-              {f.label}
-              {f.required && <span className="text-red-500"> *</span>}
-            </label>
-            {f.help && <p className="mb-2 text-sm text-stone-500">{f.help}</p>}
-            <FieldInput field={f} answers={answers} setAnswer={setAnswer} />
-          </div>
-        ))}
+        {visibleFields.map((f: Field) => {
+          const naAllowed = canMarkNA(f);
+          const isNA = naAllowed && answers[f.id] === NA_VALUE;
+          return (
+            <div key={f.id}>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <label className="block text-lg font-medium text-stone-700">
+                  {f.label}
+                  {f.required && <span className="text-red-500"> *</span>}
+                </label>
+                {naAllowed && (
+                  <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-stone-500">
+                    <input
+                      type="checkbox"
+                      checked={isNA}
+                      onChange={(e) =>
+                        setAnswer(f.id, e.target.checked ? NA_VALUE : "")
+                      }
+                      className="h-4 w-4 accent-[var(--brand)]"
+                    />
+                    Not applicable
+                  </label>
+                )}
+              </div>
+              {f.help && !isNA && (
+                <p className="mb-2 text-sm text-stone-500">{f.help}</p>
+              )}
+              {isNA ? (
+                <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-stone-400">
+                  Marked as not applicable
+                </p>
+              ) : (
+                <FieldInput field={f} answers={answers} setAnswer={setAnswer} />
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {error && (

@@ -13,6 +13,7 @@ export type FieldType =
   | "multiselect"
   | "photo"
   | "signature"
+  | "address" // text input with building/address autocomplete
   | "grid" // matrix: fixed rows x columns
   | "repeater"; // user-added rows of sub-fields
 
@@ -53,6 +54,12 @@ export interface Field {
   options?: Option[]; // radio / multiselect
   /** Free-text "Other" box shown alongside radio/multiselect. */
   allowOther?: boolean;
+  /**
+   * Whether to offer a "Not applicable" toggle for this field. Only applies to
+   * optional simple inputs. Defaults to on for eligible fields; set false to
+   * hide it (e.g. for a field where a blank answer is already meaningful).
+   */
+  allowNA?: boolean;
   rows?: GridRow[]; // grid
   columns?: GridColumn[]; // grid
   fields?: Field[]; // repeater sub-fields
@@ -79,3 +86,27 @@ export interface FormSchema {
 
 /** Answers are stored as a flat map keyed by field id. */
 export type Answers = Record<string, unknown>;
+
+/** Sentinel stored when a patient marks an optional field "Not applicable". */
+export const NA_VALUE = "N/A";
+
+/** Simple input types where a "Not applicable" toggle makes sense. */
+const NA_ELIGIBLE_TYPES: FieldType[] = [
+  "text",
+  "longtext",
+  "email",
+  "tel",
+  "number",
+  "date",
+  "time",
+];
+
+/**
+ * Whether to show the "Not applicable" toggle for a field. On by default for
+ * optional simple inputs; a field can opt out with `allowNA: false`.
+ */
+export function canMarkNA(field: Field): boolean {
+  if (field.allowNA === false) return false;
+  if (field.required) return false;
+  return NA_ELIGIBLE_TYPES.includes(field.type);
+}

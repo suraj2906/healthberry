@@ -181,7 +181,7 @@ export const formSchema: FormSchema = {
       title: "Basic details",
       fields: [
         { id: "name", type: "text", label: "Full name", required: true },
-        { id: "birthdate", type: "date", label: "Date of birth" },
+        { id: "birthdate", type: "date", label: "Date of birth", required: true },
         {
           id: "age",
           type: "number",
@@ -213,7 +213,24 @@ export const formSchema: FormSchema = {
       id: "contact",
       title: "Contact details",
       fields: [
-        { id: "address", type: "longtext", label: "Address" },
+        {
+          id: "flat_no",
+          type: "text",
+          label: "Flat / door number",
+          placeholder: "e.g. A-1201, 3rd floor",
+        },
+        {
+          id: "address",
+          type: "address",
+          label: "Building name & street",
+          help: "Start typing your building or street and pick it from the list. If it isn't listed, just type the address yourself.",
+        },
+        {
+          id: "landmark",
+          type: "text",
+          label: "Landmark",
+          placeholder: "e.g. opposite Kemps Corner flyover",
+        },
         { id: "country", type: "text", label: "Country" },
         { id: "email", type: "email", label: "Email" },
         { id: "mobile", type: "tel", label: "Mobile", required: true },

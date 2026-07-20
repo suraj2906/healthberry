@@ -3,6 +3,7 @@
 import type { Answers, Field } from "@/lib/form-types";
 import SignaturePad from "./SignaturePad";
 import PhotoCapture from "./PhotoCapture";
+import AddressInput from "./AddressInput";
 
 interface Props {
   field: Field;
@@ -32,6 +33,15 @@ export default function FieldInput({ field, answers, setAnswer }: Props) {
           placeholder={field.placeholder}
           value={(value as string) ?? ""}
           onChange={(e) => setAnswer(field.id, e.target.value)}
+        />
+      );
+
+    case "address":
+      return (
+        <AddressInput
+          value={(value as string) ?? ""}
+          placeholder={field.placeholder}
+          onChange={(v) => setAnswer(field.id, v)}
         />
       );
 
